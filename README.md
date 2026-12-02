@@ -70,10 +70,11 @@ Applying LLM-based retrieval-augmented generation (RAG) to security operations c
 
 * **資料結構**：`TrieNode` 記錄子節點字典 `children`、終止符 `is_end`、置換標籤 `replacement`、實體分類 `category` 與貪婪吞吐標記 `consume_token`。
 * **處理順序**：Trie 單次掃描 → IPv4 正規表示式 → Email 正規表示式（見 [`src/sanitizer/trie_sanitizer.py`](src/sanitizer/trie_sanitizer.py)）。
+  > 註：模組檔名與類別名稱為 `trie_sanitizer.py` / `TrieSanitizer`，但其內部為 Trie + Regex 混合管線：Trie 處理固定字串與前綴，IPv4 與 Email 則由同一類別中的 `IPV4_PATTERN`、`EMAIL_PATTERN` 正規表示式處理。
 * **演算法複雜度**：
   * 插入：$`\mathcal{O}(L)`$，其中 $`L`$ 為樣式長度。
   * Trie 掃描：$`\mathcal{O}(S \cdot L_{\max})`$，其中 $`S`$ 為日誌字串長度、$`L_{\max}`$ 為最長樣式長度；與樣式數量 $`K`$ 無關，相較逐一比對 $`K`$ 個樣式的 $`\mathcal{O}(S \cdot K)`$ 更適合大型字典。
-  * 正規表示式：對上述兩個格式為線性時間掃描。
+  * IPv4 與 Email 正規表示式：皆為 $`\mathcal{O}(S)`$ 線性時間掃描。
 * **遮罩標籤**：`[REDACTED_PATH]`、`[REDACTED_TOKEN]`、`[REDACTED_KEY]`、`[REDACTED_SECRET]`、`[REDACTED_IP]`、`[REDACTED_EMAIL]`。
 
 ### 2.3 BM25 & Vector Cosine Hybrid Retriever (倒排索引與混合檢索)
