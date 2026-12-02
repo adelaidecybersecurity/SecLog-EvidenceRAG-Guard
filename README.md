@@ -50,7 +50,7 @@
 
 ## 🏛 System Architecture / 系統架構
 
-系統架構圖由 Python Matplotlib (300 DPI) 繪製，展示五大模組數據流向與防護邊界：
+系統架構圖展示五大模組數據流向與防護邊界：
 
 ![SecLog-EvidenceRAG-Guard Architecture](assets/architecture.png)
 
