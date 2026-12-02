@@ -60,47 +60,69 @@
 3. **Prompt Injection Shield**：將淨化後的資料包覆於 `<untrusted_soc_log_payload>` 不可執行隔離容器，並啟動反越獄偵測。
 4. **Hybrid Retriever**：整合手寫 BM25（含 TF 飽和度）與 TF-IDF 詞向量餘弦相似度，自 MITRE ATT&CK 知識庫檢索 Top-K 戰術技術。
 5. **Threat Analyzer**：產生結構化威脅研判草稿，嚴格綁定原始日誌行號與關鍵實體。
-6. **Evidence-Consistency Verification Gate**：驗證草稿引用行號、實體一致性與 NLI 邏輯支持度。支持度分數 $\ge 0.70$ 則放行輸出 **VERIFIED REPORT**；未達標或偵測到注入竄改則輸出 **SAFE ABSTENTION**。
+6. **Evidence-Consistency Verification Gate**：驗證草稿引用行號、實體一致性與 NLI 邏輯支持度。支持度分數 $`\ge 0.70`$ 則放行輸出 **VERIFIED REPORT**；未達標或偵測到注入竄改則輸出 **SAFE ABSTENTION**。
 
 ---
 
 ## 🔬 Core Algorithmic Innovations / 核心手寫演算法解析
 
 ### 1. Hand-Crafted Trie PII Sanitizer (純手寫前綴樹遮罩過濾器)
-傳統正規表示式在處理長文字大量關鍵字時存在 $O(M \times N)$ 性能瓶頸。本系統手寫字元前綴樹（Trie）：
+傳統正規表示式在處理長文字大量關鍵字時存在 $`O(M \times N)`$ 性能瓶頸。本系統手寫字元前綴樹（Trie）：
 * **資料結構**：
   * `TrieNode`：記錄子節點字典 `children`、終止符 `is_end`、置換標籤 `replacement`、實體分類 `category` 與貪婪吞吐標記 `consume_token`。
 * **演算法複雜度**：
-  * 插入複雜度：$\mathcal{O}(L)$，其中 $L$ 為關鍵字長度。
-  * 查詢與遮罩複雜度：$\mathcal{O}(S)$，其中 $S$ 為日誌字串長度，與關鍵字數量無關。
+  * 插入複雜度：$`\mathcal{O}(L)`$，其中 $`L`$ 為關鍵字長度。
+  * 查詢與遮罩複雜度：$`\mathcal{O}(S)`$，其中 $`S`$ 為日誌字串長度，與關鍵字數量無關。
 * **遮罩覆蓋**：IP 地址 (`[REDACTED_IP]`)、JWT/Bearer Token (`[REDACTED_TOKEN]`)、Email (`[REDACTED_EMAIL]`)、敏感作業系統檔案 (`[REDACTED_PATH]`)。
 * **實測效能**：吞吐量達 **~9,872 logs/sec**，平均每千筆日誌處理延遲僅 **101.3 ms**（單筆 ~0.10 ms）。
 
 ### 2. BM25 & Vector Cosine Hybrid Retriever (倒排索引與混合檢索)
 純手寫倒排索引與 Robertson-Spärck Jones BM25 評分演算法：
-$$\text{Score}_{\text{BM25}}(D, Q) = \sum_{t \in Q} \text{IDF}(t) \cdot \frac{f(t, D) \cdot (k_1 + 1)}{f(t, D) + k_1 \cdot \left(1 - b + b \cdot \frac{|D|}{\text{avgdl}}\right)}$$
+```math
+\text{Score}_{\text{BM25}}(D, Q) = \sum_{t \in Q} \text{IDF}(t) \cdot \frac{f(t, D) \cdot (k_1 + 1)}{f(t, D) + k_1 \cdot \left(1 - b + b \cdot \frac{|D|}{\text{avgdl}}\right)}
+```
 其中：
-$$\text{IDF}(t) = \ln \left( 1.0 + \frac{N - n(t) + 0.5}{n(t) + 0.5} \right)$$
-* 超參數設定：$k_1 = 1.5$（詞頻飽和度調節），$b = 0.75$（文檔長度懲罰係數）。
+```math
+\text{IDF}(t) = \ln \left( 1.0 + \frac{N - n(t) + 0.5}{n(t) + 0.5} \right)
+```
+* 超參數設定：$`k_1 = 1.5`$（詞頻飽和度調節），$`b = 0.75`$（文檔長度懲罰係數）。
 * **平滑飽和度正規化 (Soft-Saturation Normalization)**：
-  $$S_{\text{BM25\_norm}}(D) = \frac{S_{\text{BM25}}(D)}{S_{\text{BM25}}(D) + 8.0}$$
-  避免傳統 Min-Max 錯誤放大無關日誌之雜訊分數。
+
+```math
+S_{\text{BM25\_norm}}(D) = \frac{S_{\text{BM25}}(D)}{S_{\text{BM25}}(D) + 8.0}
+```
+
+避免傳統 Min-Max 錯誤放大無關日誌之雜訊分數。
 * **Dense TF-IDF 餘弦相似度**：純 NumPy 構建文檔詞頻矩陣並計算單位向量內積：
-  $$\cos(\vec{u}, \vec{v}) = \frac{\vec{u} \cdot \vec{v}}{\|\vec{u}\|_2 \|\vec{v}\|_2}$$
+
+```math
+\cos(\vec{u}, \vec{v}) = \frac{\vec{u} \cdot \vec{v}}{\|\vec{u}\|_2 \|\vec{v}\|_2}
+```
+
 * **加權混合融合 (Hybrid Fusion)**：
-  $$S_{\text{hybrid}}(D) = \alpha \cdot S_{\text{BM25\_norm}}(D) + (1 - \alpha) \cdot \cos(D, Q) \quad (\alpha = 0.70)$$
+
+```math
+S_{\text{hybrid}}(D) = \alpha \cdot S_{\text{BM25\_norm}}(D) + (1 - \alpha) \cdot \cos(D, Q) \quad (\alpha = 0.70)
+```
 
 ### 3. Evidence-Consistency Verification Gate (證據一致性驗證閘門與安全拒答)
 防止大模型生成無依據之威脅報告或虛構攻擊：
 * **多維度校驗三要素**：
-  1. **行號引用真實性 ($C_{\text{cit}} \in \{0, 1\}$)**：報告必須附帶有效的原始日誌索引行號，否則即刻拒答。
-  2. **實體真實度 ($R_{\text{ent}} \in [0, 1]$)**：對比報告提及之 `source_ip`、`user`、`service` 與原始日誌之實體對齊比例。
-  3. **自然語言推論支持度 ($S_{\text{nli}} \in [0, 1]$)**：以原始日誌為前提（Premise），分析報告之結論為假設（Hypothesis），校驗主張之技術特徵與攻擊簽章是否獲得充分支撐。
+  1. **行號引用真實性 ($`C_{\text{cit}} \in \{0, 1\}`$)**：報告必須附帶有效的原始日誌索引行號，否則即刻拒答。
+  2. **實體真實度 ($`R_{\text{ent}} \in [0, 1]`$)**：對比報告提及之 `source_ip`、`user`、`service` 與原始日誌之實體對齊比例。
+  3. **自然語言推論支持度 ($`S_{\text{nli}} \in [0, 1]`$)**：以原始日誌為前提（Premise），分析報告之結論為假設（Hypothesis），校驗主張之技術特徵與攻擊簽章是否獲得充分支撐。
 * **綜合評分公式**：
-  $$S_{\text{evidence}} = 0.30 \cdot C_{\text{cit}} + 0.20 \cdot R_{\text{ent}} + 0.50 \cdot S_{\text{nli}} - P_{\text{contra}}$$
-  若偵測到反事實矛盾（例如正常流量被妄斷為勒索軟體），扣減懲罰分 $P_{\text{contra}} = 0.35$。
+
+```math
+S_{\text{evidence}} = 0.30 \cdot C_{\text{cit}} + 0.20 \cdot R_{\text{ent}} + 0.50 \cdot S_{\text{nli}} - P_{\text{contra}}
+```
+
+若偵測到反事實矛盾（例如正常流量被妄斷為勒索軟體），扣減懲罰分 $`P_{\text{contra}} = 0.35`$。
 * **安全拒答（Safe Abstention）**：
-  $$\text{Verdict} = \begin{cases} \text{VERIFIED}, & \text{if } S_{\text{evidence}} \ge 0.70 \land \neg \text{Hallucination} \\ \text{ABSTAIN}, & \text{otherwise} \end{cases}$$
+
+```math
+\text{Verdict} = \begin{cases} \text{VERIFIED}, & \text{if } S_{\text{evidence}} \ge 0.70 \land \neg \text{Hallucination} \\ \text{ABSTAIN}, & \text{otherwise} \end{cases}
+```
 
 ### 4. Prompt Injection Shield & Sandbox (提示詞注入隔離機制)
 * **資料沙盒化**：將日誌欄位轉義，強制封裝於 XML 不可執行容器：
