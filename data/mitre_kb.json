@@ -1,0 +1,218 @@
+[
+  {
+    "id": "T1190",
+    "name": "Exploit Public-Facing Application",
+    "tactic": "Initial Access",
+    "description": "Adversaries may attempt to exploit vulnerabilities in public-facing applications, web servers, databases, or API gateways to execute unauthorized code or gain initial access to an internal network.",
+    "detection": "Monitor application logs, HTTP access logs, and WAF alerts for suspicious URI queries, command injections, SQL syntax, Log4j JNDI payloads, directory traversal patterns (../), or unexpected remote code execution requests.",
+    "indicators": ["jndi:ldap", "jndi:rmi", "union select", "1=1", "cve-", "../..", "/etc/passwd", "cmd.exe", "eval(", "/bin/sh", "struts", "log4j", "spring4shell", "webshell"],
+    "mitigation": "Apply timely security patches, implement web application firewalls (WAF), validate and sanitize user inputs, and isolate public-facing services in a dedicated DMZ."
+  },
+  {
+    "id": "T1566",
+    "name": "Phishing",
+    "tactic": "Initial Access",
+    "description": "Adversaries may send phishing messages containing malicious attachments, spearphishing links, or malicious service invites to gain initial access to victim systems or harvest credentials.",
+    "detection": "Inspect mail gateway logs, secure email gateway alerts, URL proxy logs for unrecognized external domains, suspicious attachments with macro extensions (.docm, .xlsm, .vbs, .hta, .iso), or sudden surge in email traffic from untrusted senders.",
+    "indicators": ["macro enabled", "docm", "xlsm", "iso", "spearphishing", "fake invoice", "credential harvest", "login-verify", "suspicious domain", "spf fail", "dmarc fail"],
+    "mitigation": "Deploy anti-phishing email filtering, enforce Multi-Factor Authentication (MFA), block executable attachment types, and conduct employee security awareness training."
+  },
+  {
+    "id": "T1059",
+    "name": "Command and Scripting Interpreter",
+    "tactic": "Execution",
+    "description": "Adversaries may abuse command and script interpreters such as PowerShell, Unix Bash/sh, Python, Windows Command Shell (cmd.exe), or VBScript to execute arbitrary commands, download secondary payloads, or control victim hosts.",
+    "detection": "Analyze process creation logs (Sysmon Event ID 1, Linux auditd/eBPF), shell history, PowerShell script block logging (Event ID 4104), and look for suspicious parameters such as -EncodedCommand, -ExecutionPolicy Bypass, curl/wget pipes to bash, or interactive reverse shells.",
+    "indicators": ["powershell", "encodedcommand", "executionpolicy bypass", "downloadstring", "invoke-expression", "iex", "bash -i", "/dev/tcp", "curl -s", "wget -q", "python -c", "nc -e", "mkfifo"],
+    "mitigation": "Disable or restrict unneeded command interpreters via AppLocker/WDAC, enforce constrained language mode for PowerShell, and monitor interactive command line executions."
+  },
+  {
+    "id": "T1204",
+    "name": "User Execution",
+    "tactic": "Execution",
+    "description": "An adversary may rely on actions by a user to gain execution, such as clicking a malicious link, opening a malicious file attachment, or launching an untrusted installer.",
+    "detection": "Monitor endpoint telemetry for user-driven child processes spawned from email clients, web browsers, or archive extractors (e.g., outlook.exe spawning cmd.exe or powershell.exe).",
+    "indicators": ["double click", "user launched", "spawned by explorer", "opened archive", "untrusted shortcut", "lnk execution", "run from downloads"],
+    "mitigation": "Configure endpoint protection to block dangerous file associations, enforce application allowlisting, and educate users regarding unexpected file execution prompts."
+  },
+  {
+    "id": "T1547",
+    "name": "Boot or Logon Autostart Execution",
+    "tactic": "Persistence",
+    "description": "Adversaries may configure system settings to automatically execute a malicious program during system boot or logon, commonly using Registry Run keys, Startup folders, init scripts, or launch daemons.",
+    "detection": "Monitor registry modifications under HKLM/HKCU Software\\Microsoft\\Windows\\CurrentVersion\\Run, creation of files in /Library/LaunchDaemons or /etc/init.d, and system startup script additions.",
+    "indicators": ["currentversion\\run", "runonce", "startup folder", "launchdaemon", "launchagent", "init.d", "autostart", "registry add run"],
+    "mitigation": "Restrict write permissions to autostart locations and startup directories, and employ file integrity monitoring on registry run keys and system startup scripts."
+  },
+  {
+    "id": "T1053",
+    "name": "Scheduled Task/Job",
+    "tactic": "Persistence",
+    "description": "Adversaries may abuse task scheduling mechanisms such as Windows Task Scheduler (schtasks.exe), cron jobs (/etc/cron.*, crontab), or systemd timers to execute malicious code on a recurring basis or upon system reboot.",
+    "detection": "Examine Windows Security Event Log (Event ID 4698: A scheduled task was created), cron log modifications, and systemd service timer registrations. Look for tasks pointing to temp directories or executing obfuscated commands.",
+    "indicators": ["schtasks /create", "schtasks.exe", "cron.d", "crontab -e", "systemd-timer", "at.exe", "hourly cron", "periodic execution", "/tmp/cron"],
+    "mitigation": "Audit scheduled tasks, restrict permissions to task scheduling utilities, and prevent unprivileged users from scheduling background tasks."
+  },
+  {
+    "id": "T1068",
+    "name": "Exploitation for Privilege Escalation",
+    "tactic": "Privilege Escalation",
+    "description": "Adversaries may exploit software vulnerabilities or kernel flaws in operating systems or installed applications to elevate privileges from unprivileged user accounts to SYSTEM or root level.",
+    "detection": "Monitor kernel crash logs, unusual memory access violations, SUID binary exploitation in Linux, and process tokens elevation events where standard user processes suddenly gain elevated privileges.",
+    "indicators": ["privilege escalation", "kernel exploit", "dirty cow", "pkexec", "cve-2021", "cve-2022", "token impersonation", "suid", "sudo abuse", "elevate to system"],
+    "mitigation": "Maintain operating system patch levels, enforce the principle of least privilege, disable unnecessary SUID binaries, and enable exploit mitigations such as DEP and ASLR."
+  },
+  {
+    "id": "T1078",
+    "name": "Valid Accounts",
+    "tactic": "Privilege Escalation",
+    "description": "Adversaries may obtain and abuse credentials of existing domain, local, cloud, or default service accounts to maintain access, bypass access controls, or perform unauthorized administrative actions.",
+    "detection": "Analyze authentication logs for anomalous sign-ins, unusual geographic locations, off-hours administrative logins, impossible travel alerts, or simultaneous sessions from disparate IP addresses.",
+    "indicators": ["anomalous login", "off-hours login", "impossible travel", "compromised credential", "service account abuse", "admin login from untrusted ip", "event id 4624", "multiple concurrent logins"],
+    "mitigation": "Enforce Multi-Factor Authentication (MFA), implement conditional access policies, disable unused or default accounts, and audit privileged account activity."
+  },
+  {
+    "id": "T1070",
+    "name": "Indicator Removal",
+    "tactic": "Defense Evasion",
+    "description": "Adversaries may delete, tamper with, or clear system event logs, bash history, audit trails, or forensic artifacts to hide evidence of intrusion and impede security investigation.",
+    "detection": "Look for Windows Event ID 1102 (The audit log was cleared) or Event ID 104, execution of wevtutil.exe cl, commands like rm -rf /var/log/*, history -c, shred, or disabling of logging daemons.",
+    "indicators": ["wevtutil cl", "audit log cleared", "event id 1102", "rm -rf /var/log", "history -c", "unset histfile", "/dev/null >", "shred -u", "truncate -s 0"],
+    "mitigation": "Forward logs in real-time to a centralized, write-once tamper-resistant SIEM/WORM storage, and restrict permissions to clear or disable system event logs."
+  },
+  {
+    "id": "T1027",
+    "name": "Obfuscated Files or Information",
+    "tactic": "Defense Evasion",
+    "description": "Adversaries may attempt to make an executable or script difficult to discover or analyze by using encryption, encoding (e.g. Base64, XOR), compression, or steganography.",
+    "detection": "Monitor command line logs and network payloads for high entropy strings, base64 decoding routines (certutil -decode, base64 -d), XOR decryption loops, or dynamic deobfuscation in memory.",
+    "indicators": ["base64 -d", "certutil -decode", "frombase64string", "xor decrypt", "high entropy", "hex encoded", "obfuscated payload", "packer detected", "gzip -d"],
+    "mitigation": "Inspect command line invocations for decoded outputs, utilize automated behavioral sandboxing, and deploy endpoint detection and response (EDR) capable of memory scanning."
+  },
+  {
+    "id": "T1140",
+    "name": "Deobfuscate/Decode Files or Information",
+    "tactic": "Defense Evasion",
+    "description": "Adversaries may use built-in tools or custom scripts to decode or deobfuscate payload files that were previously encrypted or encoded during delivery or staging.",
+    "detection": "Detect execution of decoding tools such as certutil.exe with -decode, base64 utilities, openssl dec, or PowerShell scripts invoking memory decompressors.",
+    "indicators": ["certutil.exe -decode", "certutil -urlcache", "base64 --decode", "openssl enc -d", "io.compression", "gunzip", "decompressed in memory"],
+    "mitigation": "Restrict access to native system utilities commonly abused for decoding, and alert on non-standard executions of utility binaries."
+  },
+  {
+    "id": "T1110",
+    "name": "Brute Force",
+    "tactic": "Credential Access",
+    "description": "Adversaries may use brute force techniques (password guessing, password spraying, or credential stuffing) to gain access to accounts by systematically testing many passwords against one or more user accounts.",
+    "detection": "Monitor authentication logs (Windows Event ID 4625, Linux /var/log/auth.log) for rapid consecutive failed login attempts against single or multiple accounts from the same IP address or subnet.",
+    "indicators": ["failed password", "failed login", "event id 4625", "invalid user", "password spraying", "multiple failed attempts", "account locked out", "hydra", "medusa"],
+    "mitigation": "Enforce account lockout thresholds, integrate CAPTCHA on public authentication endpoints, mandate strong passwords, and require Multi-Factor Authentication (MFA)."
+  },
+  {
+    "id": "T1003",
+    "name": "OS Credential Dumping",
+    "tactic": "Credential Access",
+    "description": "Adversaries may attempt to dump credentials, password hashes, and Kerberos tickets from operating system storage mechanisms such as LSASS memory, SAM database, NTDS.dit, or /etc/shadow.",
+    "detection": "Detect unauthorized access to lsass.exe process memory (Sysmon Event ID 10), execution of mimikatz, procdump targeting LSASS, access to /etc/shadow or SAM hives, or registry saves of HKLM\\SAM.",
+    "indicators": ["mimikatz", "lsass.exe", "procdump", "sekurlsa", "sam hive", "ntds.dit", "/etc/shadow", "comsvcs.dll", "minidump", "dumpert"],
+    "mitigation": "Enable Credential Guard on Windows, restrict debug privileges (SeDebugPrivilege), and implement endpoint detection for unauthorized process handles opened against LSASS."
+  },
+  {
+    "id": "T1046",
+    "name": "Network Service Discovery",
+    "tactic": "Discovery",
+    "description": "Adversaries may attempt to enumerate network services, open ports, and active hosts on internal or external networks using port scanning or banner grabbing tools.",
+    "detection": "Monitor network intrusion detection logs and firewall logs for port scanning activity (e.g., Nmap SYN scans, TCP connect scans, masscan), high volume of SYN packets across multiple ports, or ICMP sweeps.",
+    "indicators": ["port scan", "nmap", "masscan", "syn scan", "reconnaissance", "open port probe", "banner grab", "tcp half-open", "icmp ping sweep"],
+    "mitigation": "Employ internal network segmentation, implement intrusion detection/prevention systems (IDS/IPS) to block scanning sources, and disable non-essential listening ports."
+  },
+  {
+    "id": "T1082",
+    "name": "System Information Discovery",
+    "tactic": "Discovery",
+    "description": "Adversaries may attempt to get detailed information about the operating system, hardware configuration, patches, and architecture to identify potential vulnerabilities or determine target viability.",
+    "detection": "Monitor execution of system commands like systeminfo, uname -a, hostname, lsb_release, Get-ComputerInfo, or queries against registry hardware descriptions.",
+    "indicators": ["systeminfo", "uname -a", "cat /etc/os-release", "wmic qfe", "hostname", "get-computerinfo", "os discovery", "architecture check"],
+    "mitigation": "Restrict execution of discovery utilities where practical, and monitor command execution patterns typical of post-exploitation discovery scripts."
+  },
+  {
+    "id": "T1087",
+    "name": "Account Discovery",
+    "tactic": "Discovery",
+    "description": "Adversaries may attempt to get a listing of valid local system or domain accounts to inform lateral movement, privilege escalation, or targeted password spraying.",
+    "detection": "Audit commands such as net user, net group /domain, cat /etc/passwd, Get-LocalUser, Get-ADUser, or LDAP queries querying directory user objects.",
+    "indicators": ["net user", "net group", "cat /etc/passwd", "get-localuser", "get-aduser", "ldapsearch", "domain admins query", "local administrators enum"],
+    "mitigation": "Limit query access to sensitive Active Directory objects, monitor LDAP traffic for enumeration patterns, and restrict unprivileged user access to directory enumerations."
+  },
+  {
+    "id": "T1021",
+    "name": "Remote Services",
+    "tactic": "Lateral Movement",
+    "description": "Adversaries may use valid credentials or exploit remote management protocols such as SSH, Remote Desktop Protocol (RDP), SMB/Windows Admin Shares, or WinRM to move laterally across systems.",
+    "detection": "Correlate network connection logs and authentication events for RDP (port 3389), SSH (port 22), SMB (port 445), and WinRM (port 5985/5986) originating from internal client workstations to other workstations.",
+    "indicators": ["psexec", "rdp connection", "port 3389", "smb lateral", "port 445", "winrm", "wmic /node", "ssh from workstation", "admin$ share"],
+    "mitigation": "Enforce network segmentation, disable Remote Desktop and SMB where unnecessary, restrict lateral administrative access, and require MFA for remote administration."
+  },
+  {
+    "id": "T1091",
+    "name": "Replication Through Removable Media",
+    "tactic": "Lateral Movement",
+    "description": "Adversaries may move to air-gapped or internal systems by copying malware to USB drives or removable storage devices, taking advantage of autorun or user browsing.",
+    "detection": "Monitor endpoint device connection events for removable USB drives, creation of autorun.inf files, and execution of hidden executables from removable volumes.",
+    "indicators": ["usb inserted", "removable media", "autorun.inf", "volume mounted", "executable on thumb drive", "external drive copy"],
+    "mitigation": "Disable autorun/autoplay globally, restrict or block unauthorized USB mass storage devices via Group Policy, and scan removable media upon insertion."
+  },
+  {
+    "id": "T1005",
+    "name": "Data from Local System",
+    "tactic": "Collection",
+    "description": "Adversaries may search for and collect sensitive files, documents, configuration files, source code, and credentials stored on local drives or user profile directories.",
+    "detection": "Monitor process activity for mass file searching commands (e.g. dir /s *.docx, find / -name \"*.key\", grep -r \"password\"), and suspicious bulk reading of user documents.",
+    "indicators": ["find -name *.key", "dir /s *.pdf", "bulk file read", "collecting documents", "sensitive data search", "grep -i password", "staging folder copy"],
+    "mitigation": "Enforce strict file permissions and encryption for sensitive data at rest (BitLocker, LUKS), and monitor high-volume file read operations by anomalous processes."
+  },
+  {
+    "id": "T1114",
+    "name": "Email Collection",
+    "tactic": "Collection",
+    "description": "Adversaries may access and collect email messages, attachments, contacts, and calendar items from local email clients (Outlook PST/OST files) or email servers (Exchange, Microsoft 365, IMAP).",
+    "detection": "Detect processes accessing Outlook data files (.pst/.ost), suspicious MAPI or EWS API calls, mailbox forwarding rule creations, or mass export of mailbox contents.",
+    "indicators": ["pst file access", "ost dump", "mailbox export", "forwarding rule created", "ews api abuse", "outlook rule added", "email scraping"],
+    "mitigation": "Audit mailbox delegation and forwarding rules, enforce DLP policies, and restrict unapproved third-party application access to mail APIs."
+  },
+  {
+    "id": "T1041",
+    "name": "Exfiltration Over C2 Channel",
+    "tactic": "Exfiltration",
+    "description": "Adversaries may exfiltrate stolen data or sensitive files over an established Command and Control (C2) communication channel rather than opening separate egress connections.",
+    "detection": "Monitor network flow records for abnormal outbound data volume on established C2 sessions, periodic burst transfers, or asymmetric payload sizes on persistent HTTP/HTTPS/WebSocket connections.",
+    "indicators": ["c2 outbound burst", "large payload transfer", "asymmetric traffic", "exfiltration beacon", "data upload to c2", "high egress volume"],
+    "mitigation": "Inspect outbound SSL/TLS traffic with network proxy decryption, enforce egress filtering, and set thresholds on anomalous outbound data transfers per host."
+  },
+  {
+    "id": "T1048",
+    "name": "Exfiltration Over Alternative Protocol",
+    "tactic": "Exfiltration",
+    "description": "Adversaries may steal data by exfiltrating it over a different protocol than the main C2 channel, such as DNS tunneling, ICMP data fields, FTP, or unauthorized cloud storage services.",
+    "detection": "Analyze DNS query logs for unusually long subdomain labels, high entropy DNS lookups (DNS tunneling), abnormal ICMP echo request payload sizes, or connections to unapproved cloud storage providers.",
+    "indicators": ["dns tunneling", "high entropy dns", "iodine", "icmp tunnel", "data in ping payload", "mega.nz upload", "dropbox unauthorized", "ftp egress"],
+    "mitigation": "Deploy DNS security filtering, block outbound ICMP traffic containing arbitrary payload bytes, and enforce Cloud Access Security Broker (CASB) controls on unapproved cloud storage."
+  },
+  {
+    "id": "T1486",
+    "name": "Data Encrypted for Impact",
+    "tactic": "Impact",
+    "description": "Adversaries may encrypt data on target systems to interrupt availability to system and network resources, commonly associated with ransomware operations and extortion demands.",
+    "detection": "Monitor for mass file renaming operations with new extensions, deletion of volume shadow copies (vssadmin delete shadows, wmic shadowcopy delete), rapid disk I/O, or ransom note creation.",
+    "indicators": ["vssadmin delete shadows", "wbadmin delete catalog", "ransomware", "encrypting files", "ransom_note.txt", "shadowcopy delete", "bcedit /set recoveryenabled no"],
+    "mitigation": "Maintain immutable, offsite, offline backups, enable shadow copy protection, enforce endpoint anti-ransomware behaviors, and limit write permissions to network shares."
+  },
+  {
+    "id": "T1489",
+    "name": "Service Stop",
+    "tactic": "Impact",
+    "description": "Adversaries may stop or disable critical system services, databases, or security agents to disrupt system availability or prevent security defenses from functioning.",
+    "detection": "Monitor Windows Service Control Manager events (Event ID 7036: service entered stopped state), commands like net stop, sc stop, systemctl stop, or killing of antivirus daemon processes.",
+    "indicators": ["net stop", "sc config disabled", "systemctl stop", "service stopped", "terminating antivirus", "kill -9 syslogd", "event id 7036"],
+    "mitigation": "Configure tamper protection on endpoint detection agents and critical system services, and alert administrators immediately upon security service status transitions."
+  }
+]
